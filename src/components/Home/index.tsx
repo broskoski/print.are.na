@@ -4,6 +4,7 @@ import { useHistory } from "react-router-dom"
 import { stringify } from "qs"
 
 import { URLOptions } from "types"
+import { PAGE_SIZES, PageSizeKey } from "lib/pageSize"
 import Notice from "components/Notice"
 import { NoticeContainer } from "components/NoticeContainer"
 
@@ -99,6 +100,7 @@ const Home: React.FC = ({ ...props }) => {
   const passedUrl = urlParams.get("url") || ""
 
   const [url, setUrl] = useState<string | null>(passedUrl)
+  const [pageSize, setPageSize] = useState<PageSizeKey>("default")
   const [options, setOptions] = useState<URLOptions>({
     author: true,
     source: true,
@@ -106,8 +108,8 @@ const Home: React.FC = ({ ...props }) => {
     title: true,
     toc: true,
     reverse: true,
-    width: "4.25in",
-    height: "6.875in",
+    width: PAGE_SIZES.default.width,
+    height: PAGE_SIZES.default.height,
   })
 
   const onOptionChange = (
@@ -124,7 +126,7 @@ const Home: React.FC = ({ ...props }) => {
     setOptions(prevOptions => ({
       ...prevOptions,
       width,
-      height ,
+      height,
     }))
   }
 
@@ -213,23 +215,21 @@ const Home: React.FC = ({ ...props }) => {
                 <label>Page size</label>
                 <Option>
                   <select
-                    onChange={(e) => {
-                      // Get width and height based on key
-                      const size = e.target.value
-                      
-                      let width = "4.25in"
-                      let height = "6.875in"
-                      
-                      if (size === "letter") {
-                        width = "4.5in"
-                        height = "5.5in"
-                      }
-
-                      onSizeChange(width, height)
+                    value={pageSize}
+                    onChange={e => {
+                      const size = e.target.value as PageSizeKey
+                      setPageSize(size)
+                      onSizeChange(
+                        PAGE_SIZES[size].width,
+                        PAGE_SIZES[size].height
+                      )
                     }}
                   >
-                    <option value="default">Default page size (4.25in x 6.875in)</option>
-                    <option value="letter">8.5 x 11</option>
+                    {(Object.keys(PAGE_SIZES) as PageSizeKey[]).map(key => (
+                      <option key={key} value={key}>
+                        {PAGE_SIZES[key].label}
+                      </option>
+                    ))}
                   </select>
                 </Option>
               </Options>

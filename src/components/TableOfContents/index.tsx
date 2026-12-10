@@ -20,7 +20,8 @@ const ContentsLine = styled.a`
 
 const Title = styled.span`
   margin-right: 0.175in;
-  max-width: 3in;
+  // 3in on the default 4.25in page
+  max-width: calc(var(--bindery-page-width) - 1.25in);
   text-overflow: ellipsis;
   overflow: hidden;
 `
