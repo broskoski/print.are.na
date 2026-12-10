@@ -9,6 +9,7 @@ import * as QueryString from "query-string"
 
 import { API } from "lib/api"
 import { parseChannelContents } from "lib/parseChannelContents"
+import { isLargePage } from "lib/pageSize"
 import { Block, Channel } from "../../types"
 
 import LoadingPage from "components/LoadingPage"
@@ -169,6 +170,8 @@ const Book: React.FC<BookProps> = ({ channel, contents }) => {
         <CoverSpread
           bookRef={bookRef}
           channel={channel}
+          pageWidth={options.width}
+          pageHeight={options.height}
           onClose={() => {
             setMode("book")
           }}
@@ -248,13 +251,15 @@ const BookWrapper: React.FC<BookWrapperProps> = ({
 
   useEffect(() => {
     if (channel && channel.contents) {
-      parseChannelContents(channel.contents, options.reverse).then(
-        parsedContents => {
-          setContents(parsedContents)
-        }
-      )
+      parseChannelContents(
+        channel.contents,
+        options.reverse,
+        isLargePage(options.width)
+      ).then(parsedContents => {
+        setContents(parsedContents)
+      })
     }
-  }, [channel, options.reverse])
+  }, [channel, options.reverse, options.width])
 
   return (
     <>

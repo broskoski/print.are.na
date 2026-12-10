@@ -18,7 +18,7 @@ const getImageDimensions = (src?: string) => {
   )
 }
 
-const cleanBlockData = async (b: Block) => {
+const cleanBlockData = async (b: Block, useOriginalImage: boolean) => {
   const isFileName =
     b.title &&
     (b.title.toLowerCase().indexOf(".jpg") > 0 ||
@@ -28,9 +28,18 @@ const cleanBlockData = async (b: Block) => {
       b.title.toLowerCase().indexOf(".pdf") > 0)
 
   const title = isFileName ? "" : unescape(b.title)
-  const imageUrl = b.image && b.image.large && b.image.large.url
+  const largeUrl = b.image && b.image.large && b.image.large.url
+  const originalUrl = b.image && b.image.original && b.image.original.url
+  let imageUrl = (useOriginalImage && originalUrl) || largeUrl || originalUrl
 
-  const { width, height } = await getImageDimensions(imageUrl)
+  let { width, height } = await getImageDimensions(imageUrl)
+
+  // Some originals are formats the browser can't render (e.g. TIFF):
+  // fall back to the resized version
+  if (width === null && imageUrl !== largeUrl && largeUrl) {
+    imageUrl = largeUrl
+    ;({ width, height } = await getImageDimensions(imageUrl))
+  }
 
   return {
     ...b,
@@ -44,9 +53,15 @@ const cleanBlockData = async (b: Block) => {
   } as Block
 }
 
-const parseChannelContents = async (contents: Block[], reverse?: boolean) => {
+const parseChannelContents = async (
+  contents: Block[],
+  reverse?: boolean,
+  useOriginalImage = false
+) => {
   const filteredContents = contents.filter(b => b && b.class !== "Channel")
-  const parsedContents = Promise.all(filteredContents.map(cleanBlockData))
+  const parsedContents = Promise.all(
+    filteredContents.map(b => cleanBlockData(b, useOriginalImage))
+  )
   const parsedAndSortedContents = (await parsedContents).sort(block =>
     reverse ? block.position : -block.position
   )

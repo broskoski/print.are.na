@@ -2,11 +2,15 @@ import React, { MutableRefObject, useEffect } from "react"
 import styled from "styled-components"
 
 import { Channel } from "../../types"
+import { toInches } from "lib/pageSize"
 
 const PAGE_DEPTH = 1 / 444
 const SPINE_OFFSET = 0.06
-const PAGE_WIDTH = 4.375
-const SPREAD_WIDTH = PAGE_WIDTH * 2
+// Bleed added to each cover panel around the trimmed page size
+const BLEED_WIDTH = 0.125
+const BLEED_HEIGHT = 0.25
+const DEFAULT_PAGE_WIDTH = 4.25
+const DEFAULT_PAGE_HEIGHT = 6.875
 
 const Container = styled.div`
   position: fixed;
@@ -21,9 +25,10 @@ const Container = styled.div`
   align-items: center;
 `
 
-const Interior = styled.div<{ pages: number }>`
+const Interior = styled.div<{ pages: number; panelWidth: number }>`
   height: var(--bindery-page-height);
-  width: ${props => props.pages * PAGE_DEPTH + SPINE_OFFSET + SPREAD_WIDTH}in;
+  width: ${props =>
+    props.pages * PAGE_DEPTH + SPINE_OFFSET + props.panelWidth * 2}in;
   background: white;
   position: relative;
   display: flex;
@@ -101,8 +106,8 @@ const URL = styled.div`
   line-height: 13pt;
 `
 
-const Page = styled.div`
-  width: ${PAGE_WIDTH}in;
+const Page = styled.div<{ panelWidth: number }>`
+  width: ${props => props.panelWidth}in;
   height: calc(var(--bindery-page-height) - 0.5in);
   display: flex;
   flex-direction: column;
@@ -139,10 +144,21 @@ const CloseButton = styled.button``
 interface CoverSpreadProps {
   bookRef: MutableRefObject<null | HTMLDivElement>
   channel: Channel
+  pageWidth?: string
+  pageHeight?: string
   onClose: () => void
 }
 
-const CoverSpread: React.FC<CoverSpreadProps> = ({ channel, onClose }) => {
+const CoverSpread: React.FC<CoverSpreadProps> = ({
+  channel,
+  pageWidth,
+  pageHeight,
+  onClose,
+}) => {
+  const panelWidth = (toInches(pageWidth) || DEFAULT_PAGE_WIDTH) + BLEED_WIDTH
+  const panelHeight =
+    (toInches(pageHeight) || DEFAULT_PAGE_HEIGHT) + BLEED_HEIGHT
+
   const singlePageCount = document.body.getElementsByClassName("📖-print-sheet")
     .length
   const gridSpreadCount = document.body.getElementsByClassName(
@@ -170,7 +186,9 @@ const CoverSpread: React.FC<CoverSpreadProps> = ({ channel, onClose }) => {
     const head = document.head || document.getElementsByTagName("head")[0]
     const style = document.createElement("style")
     const css = `@page {
-      size: ${SPREAD_WIDTH + pageCount * PAGE_DEPTH + SPINE_OFFSET}in 7.125in !important;
+      size: ${panelWidth * 2 +
+        pageCount * PAGE_DEPTH +
+        SPINE_OFFSET}in ${panelHeight}in !important;
       margin: 0 !important;
     }`
 
@@ -194,15 +212,15 @@ const CoverSpread: React.FC<CoverSpreadProps> = ({ channel, onClose }) => {
 
   return (
     <Container>
-      <Interior pages={pageCount}>
-        <Page>
+      <Interior pages={pageCount} panelWidth={panelWidth}>
+        <Page panelWidth={panelWidth}>
           <Logo />
           <URL>{`https://www.are.na/${slug}/${channel.slug}`}</URL>
         </Page>
         <Spine pages={pageCount}>
           <SpineTitleHolder pages={pageCount}>{channel.title}</SpineTitleHolder>
         </Spine>
-        <Page>
+        <Page panelWidth={panelWidth}>
           <CoverInner>
             <Title>{channel.title}</Title>
             <div>

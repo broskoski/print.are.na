@@ -11,7 +11,8 @@ const Container = styled.div`
   justify-content: space-between;
   font-size: 13pt;
   margin-bottom: 0.175in;
-  max-width: 2.65in;
+  // 2.65in on the default 4.25in page
+  max-width: calc(var(--bindery-page-width) - 1.6in);
   min-height: 0.175in;
   overflow: hidden;
 
